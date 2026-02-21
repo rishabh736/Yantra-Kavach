@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YantraKavach | Next-Gen Platform</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- html2pdf for Reports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        appBg: '#090d16',
+                        cardBg: '#111623',
+                        cardBorder: '#1e293b',
+                        brandYellow: '#eab308',
+                        brandBlue: '#3b82f6',
+                        brandOrange: '#f97316',
+                        brandCyan: '#06b6d4',
+                        brandPurple: '#a855f7',
+                        textMuted: '#64748b'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #090d16; color: #f8fafc; font-family: 'Inter', sans-serif; }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #111623; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        .progress-ring { transition: stroke-dashoffset 0.5s ease-in-out; }
+        
+        .glass-panel {
+            background: rgba(17, 22, 35, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .chart-container { position: relative; height: 12rem; width: 100%; }
+        
+        /* Red Pulse for Critical */
+        @keyframes pulse-border-red {
+            0% { border-color: rgba(239, 68, 68, 0.4); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { border-color: rgba(239, 68, 68, 1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { border-color: rgba(239, 68, 68, 0.4); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .alert-active-red { animation: pulse-border-red 2s infinite; }
+        
+        /* Shake Animation for Login Error */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-6 overflow-x-hidden">
+
+    <!-- 0. LOGIN OVERLAY -->
+    <div id="loginScreen" class="fixed inset-0 bg-[#090d16] z-[100] flex items-center justify-center transition-opacity duration-500">
+        <!-- Background Ambient Glow -->
+        <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brandBlue/10 rounded-full blur-[100px]"></div>
+        </div>
+        
+        <!-- Login Card -->
+        <div id="loginCard" class="relative z-10 glass-panel border border-cardBorder rounded-2xl p-8 w-[400px] max-w-[90vw] shadow-2xl flex flex-col items-center">
+            <img src="WhatsApp_Image_2026-02-21_at_12.24.05_PM-removebg-preview.png" alt="Yantra Kavach Logo" class="h-24 w-auto object-contain drop-shadow-[0_0_15px_rgba(59,130,246,0.3)] mb-4">
+            <h2 class="text-2xl font-bold text-white mb-1">YantraKavach</h2>
+            <p class="text-[11px] text-brandBlue font-bold tracking-widest uppercase mb-8">Secure Fleet Access</p>
+
+            <form id="loginForm" onsubmit="handleLogin(event)" class="w-full space-y-5">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Operator ID</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+                        <input type="text" id="username" class="w-full bg-[#090d16] border border-slate-700 text-white rounded-lg p-2.5 pl-10 outline-none focus:border-brandBlue focus:ring-1 focus:ring-brandBlue transition-all text-sm" placeholder="admin" required autocomplete="off">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Access Key</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+                        <input type="password" id="password" class="w-full bg-[#090d16] border border-slate-700 text-white rounded-lg p-2.5 pl-10 outline-none focus:border-brandBlue focus:ring-1 focus:ring-brandBlue transition-all text-sm" placeholder="••••••••" required>
+                    </div>
+                </div>
+                
+                <div id="loginError" class="hidden text-red-400 text-xs font-bold text-center mt-2 bg-red-950/30 py-2 rounded border border-red-900/50">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Invalid Credentials
+                </div>
+
+                <button type="submit" class="w-full bg-brandBlue hover:bg-blue-500 text-white font-bold py-3 rounded-lg mt-6 transition-all shadow-[0_0_15px_rgba(59,130,246,0.3)] hover:shadow-[0_0_25px_rgba(59,130,246,0.5)] text-sm tracking-wider">
+                    AUTHENTICATE <i class="fa-solid fa-arrow-right-to-bracket ml-2"></i>
+                </button>
+            </form>
+            
+            <div class="mt-6 text-center">
+                <p class="text-[10px] text-slate-500 uppercase tracking-widest font-semibold"><i class="fa-solid fa-shield-halved mr-1"></i> 256-Bit Encrypted Session</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. HEADER -->
+    <header class="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+        <div class="flex items-center gap-4">
+            <!-- Full Transparent Logo Display with subtle glow -->
+            <img src="WhatsApp_Image_2026-02-21_at_12.24.05_PM-removebg-preview.png" alt="Yantra Kavach Logo" class="h-24 md:h-32 w-auto object-contain drop-shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+            
+            <div class="hidden md:block border-l border-slate-700 pl-4">
+                <p class="text-slate-400 text-[10px] font-bold tracking-widest uppercase leading-tight">Next-Gen Machine<br>Intelligence Platform</p>
+            </div>
+        </div>
+        
+        <div class="flex flex-wrap items-center justify-center md:justify-end gap-4 w-full md:w-auto">
+            <div id="wsBadge" class="flex items-center gap-2 bg-slate-900/20 border border-slate-700 text-slate-400 px-3 py-1.5 rounded-md text-xs font-semibold transition-all">
+                <i id="wsIcon" class="fa-solid fa-circle-notch fa-spin"></i> <span id="wsText">WSS: Init...</span>
+            </div>
+            
+            <div class="flex flex-wrap items-center justify-center gap-3 border-l-0 md:border-l border-slate-700 pl-0 md:pl-4 mt-2 md:mt-0">
+                <!-- VIEW TOGGLE -->
+                <div class="flex bg-slate-800 p-1 rounded-lg border border-slate-700 mr-2">
+                    <button id="btnModeDetail" onclick="setViewMode('detail')" class="px-4 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider bg-slate-600 text-white shadow-sm transition-all">Detail</button>
+                    <button id="btnModeFleet" onclick="setViewMode('fleet')" class="px-4 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white transition-all">Fleet</button>
+                </div>
+
+                <div id="deviceSelectWrapper" class="flex items-center gap-2">
+                    <p class="text-[10px] text-textMuted uppercase font-bold tracking-widest hidden sm:block">Device</p>
+                    <select id="deviceSelect" onchange="switchDevice(this.value)" class="bg-slate-800 border border-slate-600 text-slate-200 text-sm font-mono px-3 py-1.5 rounded-md outline-none focus:border-brandBlue cursor-pointer">
+                        <option value="YK-NODE-001">YK-NODE-001</option>
+                        <option value="YK-NODE-002">YK-NODE-002</option>
+                        <option value="YK-CONVEYOR-01">YK-CONVEYOR-01</option>
+                    </select>
+                </div>
+                
+                <button onclick="openSettings()" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 rounded-md transition-colors flex items-center justify-center">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+                <button id="toggleMonitorBtn" onclick="toggleMonitoring()" class="h-9 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 rounded-md transition-colors flex items-center justify-center gap-2 text-xs font-bold tracking-wider">
+                    <i id="toggleMonitorIcon" class="fa-solid fa-pause"></i>
+                    <span id="toggleMonitorText">PAUSE</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1400px] mx-auto space-y-6">
+
+        <!-- ================= FLEET VIEW ================= -->
+        <div id="viewFleet" class="hidden">
+            <div class="flex items-center gap-2 mb-4">
+                <i class="fa-solid fa-border-all text-brandBlue"></i>
+                <h2 class="text-white font-bold text-lg">Fleet Overview</h2>
+                <span class="ml-2 px-2 py-0.5 bg-slate-800 text-slate-400 rounded text-xs">3 Active Nodes</span>
+            </div>
+            <div id="fleetGridContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Fleet Cards Injected Here via JS -->
+            </div>
+        </div>
+
+        <!-- ================= DETAIL VIEW ================= -->
+        <div id="viewDetail" class="space-y-6">
+            <!-- 2. TOOLBAR -->
+            <div class="glass-panel border border-cardBorder rounded-xl p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-regular fa-clock text-textMuted text-sm"></i>
+                        <span class="text-textMuted text-sm">Time Range:</span>
+                        <select id="timeRangeFilter" onchange="updateTimeRange(this.value)" class="bg-appBg border border-cardBorder text-slate-300 text-sm rounded-md px-3 py-1 outline-none focus:border-brandBlue cursor-pointer">
+                            <option value="20">Last 20 points</option>
+                            <option value="50">Last 50 points</option>
+                            <option value="100">Last 100 points</option>
+                        </select>
+                    </div>
+                    <div class="w-px h-6 bg-cardBorder hidden md:block"></div>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-regular fa-calendar text-textMuted text-sm"></i>
+                        <input type="date" id="historyDate" title="Select Historical Date" class="bg-appBg border border-cardBorder text-slate-300 text-sm rounded-md px-2 py-1 outline-none focus:border-brandBlue cursor-pointer">
+                    </div>
+                    <div class="w-px h-6 bg-cardBorder hidden md:block"></div>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-filter text-textMuted text-sm"></i>
+                        <span class="text-textMuted text-sm hidden lg:inline">Sensor:</span>
+                        <select id="sensorFilter" onchange="filterSensors(this.value)" class="bg-appBg border border-cardBorder text-slate-300 text-sm rounded-md px-3 py-1 outline-none focus:border-brandBlue cursor-pointer">
+                            <option value="all">All</option>
+                            <option value="vib">Vibration</option>
+                            <option value="noise">Acoustic</option>
+                            <option value="temp">Thermal</option>
+                            <option value="current">Current</option>
+                            <option value="voltage">Voltage</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="generatePDF()" class="flex items-center gap-2 bg-brandPurple/10 hover:bg-brandPurple/20 border border-brandPurple/50 text-brandPurple px-3 py-1.5 rounded-md text-sm font-semibold transition-all">
+                        <i class="fa-solid fa-file-pdf"></i> <span class="hidden sm:inline">Shift Report</span>
+                    </button>
+                    <button onclick="exportCSV()" class="flex items-center gap-2 bg-brandBlue/10 hover:bg-brandBlue/20 border border-brandBlue/50 text-brandBlue px-3 py-1.5 rounded-md text-sm font-semibold transition-all">
+                        <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">CSV</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. SYSTEM STATUS BANNER -->
+            <div id="statusBanner" class="bg-emerald-950/30 border border-emerald-900/50 rounded-xl p-5 flex flex-col md:flex-row justify-between items-center shadow-[0_0_15px_rgba(5,150,105,0.05)] transition-all duration-300 gap-4">
+                <div class="flex items-center gap-4">
+                    <div id="statusIconBg" class="w-12 h-12 bg-emerald-900/40 rounded-xl flex items-center justify-center transition-colors">
+                        <i id="statusIcon" class="fa-solid fa-tower-broadcast text-emerald-500 animate-pulse text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">System Status (<span id="bannerDeviceName">YK-NODE-001</span>)</p>
+                        <div class="flex items-center gap-4">
+                            <h2 id="overallStatus" class="text-emerald-400 text-2xl font-bold tracking-wide transition-colors">HEALTHY</h2>
+                            <button id="ackBtn" onclick="acknowledgeAlert()" class="hidden bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-3 py-1 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                <i class="fa-solid fa-check-double mr-1"></i> Acknowledge
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-right hidden lg:block border-l border-slate-700 pl-6">
+                    <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">Last Updated</p>
+                    <p id="lastUpdateTime" class="text-slate-200 font-mono text-lg">--:--:-- --</p>
+                </div>
+            </div>
+
+            <!-- 4. GAUGES ROW -->
+            <div id="gaugesGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                
+                <div data-sensor="vib" class="sensor-card bg-cardBg border border-cardBorder rounded-xl p-5 flex flex-col items-center">
+                    <div class="w-full flex items-start justify-start gap-2 mb-6">
+                        <i class="fa-solid fa-water text-brandYellow mt-1"></i>
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-widest leading-tight">Vibration<br>Analysis</h3>
+                    </div>
+                    <div class="relative w-28 h-28">
+                        <svg class="w-full h-full transform -rotate-90">
+                            <circle cx="56" cy="56" r="46" stroke="#1e293b" stroke-width="8" fill="transparent" />
+                            <circle id="gauge-vib" cx="56" cy="56" r="46" stroke="url(#grad-vib)" stroke-width="8" fill="transparent" stroke-dasharray="289" stroke-dashoffset="289" stroke-linecap="round" class="progress-ring" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="val-vib" class="text-2xl font-bold text-slate-100">0.00</span>
+                            <span class="text-xs text-textMuted font-semibold">g</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div data-sensor="noise" class="sensor-card bg-cardBg border border-cardBorder rounded-xl p-5 flex flex-col items-center">
+                    <div class="w-full flex items-start justify-start gap-2 mb-6">
+                        <i class="fa-solid fa-volume-high text-brandBlue mt-1"></i>
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-widest leading-tight">Acoustic<br>Monitoring</h3>
+                    </div>
+                    <div class="relative w-28 h-28">
+                        <svg class="w-full h-full transform -rotate-90">
+                            <circle cx="56" cy="56" r="46" stroke="#1e293b" stroke-width="8" fill="transparent" />
+                            <circle id="gauge-noise" cx="56" cy="56" r="46" stroke="url(#grad-noise)" stroke-width="8" fill="transparent" stroke-dasharray="289" stroke-dashoffset="289" stroke-linecap="round" class="progress-ring" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="val-noise" class="text-2xl font-bold text-slate-100">0.0</span>
+                            <span class="text-xs text-textMuted font-semibold">dB</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div data-sensor="temp" class="sensor-card bg-cardBg border border-cardBorder rounded-xl p-5 flex flex-col items-center">
+                    <div class="w-full flex items-start justify-start gap-2 mb-6">
+                        <i class="fa-solid fa-temperature-half text-brandOrange mt-1"></i>
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-widest leading-tight">Thermal<br>Monitoring</h3>
+                    </div>
+                    <div class="relative w-28 h-28">
+                        <svg class="w-full h-full transform -rotate-90">
+                            <circle cx="56" cy="56" r="46" stroke="#1e293b" stroke-width="8" fill="transparent" />
+                            <circle id="gauge-temp" cx="56" cy="56" r="46" stroke="url(#grad-temp)" stroke-width="8" fill="transparent" stroke-dasharray="289" stroke-dashoffset="289" stroke-linecap="round" class="progress-ring" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="val-temp" class="text-2xl font-bold text-slate-100">0.0</span>
+                            <span class="text-xs text-textMuted font-semibold">°C</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div data-sensor="current" class="sensor-card bg-cardBg border border-cardBorder rounded-xl p-5 flex flex-col items-center">
+                    <div class="w-full flex items-start justify-start gap-2 mb-6">
+                        <i class="fa-solid fa-bolt text-brandCyan mt-1"></i>
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-widest leading-tight">Current<br>Draw</h3>
+                    </div>
+                    <div class="relative w-28 h-28">
+                        <svg class="w-full h-full transform -rotate-90">
+                            <circle cx="56" cy="56" r="46" stroke="#1e293b" stroke-width="8" fill="transparent" />
+                            <circle id="gauge-current" cx="56" cy="56" r="46" stroke="url(#grad-current)" stroke-width="8" fill="transparent" stroke-dasharray="289" stroke-dashoffset="289" stroke-linecap="round" class="progress-ring" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="val-current" class="text-2xl font-bold text-slate-100">0.0</span>
+                            <span class="text-xs text-textMuted font-semibold">A</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div data-sensor="voltage" class="sensor-card bg-cardBg border border-cardBorder rounded-xl p-5 flex flex-col items-center">
+                    <div class="w-full flex items-start justify-start gap-2 mb-6">
+                        <i class="fa-solid fa-gauge-high text-brandPurple mt-1"></i>
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-widest leading-tight">Voltage<br>Level</h3>
+                    </div>
+                    <div class="relative w-28 h-28">
+                        <svg class="w-full h-full transform -rotate-90">
+                            <circle cx="56" cy="56" r="46" stroke="#1e293b" stroke-width="8" fill="transparent" />
+                            <circle id="gauge-voltage" cx="56" cy="56" r="46" stroke="url(#grad-voltage)" stroke-width="8" fill="transparent" stroke-dasharray="289" stroke-dashoffset="289" stroke-linecap="round" class="progress-ring" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="val-voltage" class="text-2xl font-bold text-slate-100">0</span>
+                            <span class="text-xs text-textMuted font-semibold">V</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. CHARTS ROW -->
+            <div id="chartsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                
+                <div data-sensor="vib" class="sensor-chart bg-cardBg border border-cardBorder rounded-xl p-4">
+                    <div class="flex items-center gap-2 mb-4 border-b border-cardBorder pb-3">
+                        <i class="fa-solid fa-water text-brandYellow text-sm"></i>
+                        <h3 class="text-xs font-bold text-slate-200 uppercase tracking-widest">Vibration Trend</h3>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-vib"></canvas></div>
+                </div>
+
+                <div data-sensor="noise" class="sensor-chart bg-cardBg border border-cardBorder rounded-xl p-4">
+                    <div class="flex items-center gap-2 mb-4 border-b border-cardBorder pb-3">
+                        <i class="fa-solid fa-volume-high text-brandBlue text-sm"></i>
+                        <h3 class="text-xs font-bold text-slate-200 uppercase tracking-widest">Acoustic Trend</h3>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-noise"></canvas></div>
+                </div>
+
+                <div data-sensor="temp" class="sensor-chart bg-cardBg border border-cardBorder rounded-xl p-4">
+                    <div class="flex items-center gap-2 mb-4 border-b border-cardBorder pb-3">
+                        <i class="fa-solid fa-temperature-half text-brandOrange text-sm"></i>
+                        <h3 class="text-xs font-bold text-slate-200 uppercase tracking-widest">Thermal Trend</h3>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-temp"></canvas></div>
+                </div>
+
+                <div data-sensor="current" class="sensor-chart bg-cardBg border border-cardBorder rounded-xl p-4">
+                    <div class="flex items-center gap-2 mb-4 border-b border-cardBorder pb-3">
+                        <i class="fa-solid fa-bolt text-brandCyan text-sm"></i>
+                        <h3 class="text-xs font-bold text-slate-200 uppercase tracking-widest">Current Trend</h3>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-current"></canvas></div>
+                </div>
+
+                <div data-sensor="voltage" class="sensor-chart bg-cardBg border border-cardBorder rounded-xl p-4">
+                    <div class="flex items-center gap-2 mb-4 border-b border-cardBorder pb-3">
+                        <i class="fa-solid fa-gauge-high text-brandPurple text-sm"></i>
+                        <h3 class="text-xs font-bold text-slate-200 uppercase tracking-widest">Voltage Trend</h3>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-voltage"></canvas></div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 6. EVENT STREAM (Always Visible) -->
+        <div class="bg-cardBg border border-cardBorder rounded-xl overflow-hidden flex flex-col">
+            <div class="bg-[#161d2d] border-b border-cardBorder p-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-stream text-slate-400 text-sm"></i>
+                    <h3 class="text-xs font-bold text-slate-200 uppercase tracking-widest">Fleet Event Stream</h3>
+                </div>
+            </div>
+            <div id="event-log" class="h-48 overflow-y-auto p-4 space-y-2">
+                <!-- Events injected via JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center">
+        <div class="bg-cardBg border border-cardBorder rounded-xl p-6 w-[500px] max-w-[90vw] shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex items-center justify-between mb-6 border-b border-cardBorder pb-3">
+                <h3 class="text-white font-bold text-lg"><i class="fa-solid fa-sliders text-brandBlue mr-2"></i> System Configuration</h3>
+                <button onclick="closeSettings()" class="text-textMuted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <h4 class="text-slate-300 text-sm font-bold uppercase tracking-widest mb-4">Critical Thresholds</h4>
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Vibration (g)</label>
+                    <input type="number" id="input-thresh-vib" step="0.1" class="w-full bg-appBg border border-cardBorder text-white rounded p-2 outline-none focus:border-brandBlue">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Noise (dB)</label>
+                    <input type="number" id="input-thresh-noise" class="w-full bg-appBg border border-cardBorder text-white rounded p-2 outline-none focus:border-brandBlue">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Temp (°C)</label>
+                    <input type="number" id="input-thresh-temp" class="w-full bg-appBg border border-cardBorder text-white rounded p-2 outline-none focus:border-brandBlue">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Current (A)</label>
+                    <input type="number" id="input-thresh-current" class="w-full bg-appBg border border-cardBorder text-white rounded p-2 outline-none focus:border-brandBlue">
+                </div>
+            </div>
+
+            <!-- Webhook / Notifications Settings -->
+            <div class="border-t border-cardBorder pt-6">
+                <h4 class="text-slate-300 text-sm font-bold uppercase tracking-widest mb-4">Alert Routing (Webhooks)</h4>
+                
+                <div class="mb-4 bg-appBg p-3 rounded-lg border border-cardBorder">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-sm text-white font-semibold flex items-center gap-2"><i class="fa-solid fa-mobile-screen text-brandBlue"></i> SMS Notifications</label>
+                        <input type="checkbox" id="input-sms-enable" class="w-4 h-4 accent-brandBlue cursor-pointer">
+                    </div>
+                    <input type="text" id="input-phone" placeholder="+91 98765 43210" class="w-full bg-cardBg border border-cardBorder text-white rounded p-2 text-sm outline-none focus:border-brandBlue mt-1">
+                </div>
+
+                <div class="bg-appBg p-3 rounded-lg border border-cardBorder">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-sm text-white font-semibold flex items-center gap-2"><i class="fa-solid fa-envelope text-brandBlue"></i> Email Notifications</label>
+                        <input type="checkbox" id="input-email-enable" class="w-4 h-4 accent-brandBlue cursor-pointer">
+                    </div>
+                    <input type="email" id="input-email" placeholder="manager@factory.com" class="w-full bg-cardBg border border-cardBorder text-white rounded p-2 text-sm outline-none focus:border-brandBlue mt-1">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-8">
+                <button onclick="closeSettings()" class="px-4 py-2 text-sm text-slate-300 hover:text-white transition-colors">Cancel</button>
+                <button onclick="saveSettings()" class="px-4 py-2 text-sm bg-brandBlue hover:bg-blue-600 text-white rounded-md font-semibold transition-colors">Save Configurations</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SVG DEFS FOR GRADIENTS -->
+    <svg style="width:0;height:0;position:absolute;" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="grad-vib" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ca8a04" />
+                <stop offset="100%" stop-color="#fef08a" />
+            </linearGradient>
+            <linearGradient id="grad-noise" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#2563eb" />
+                <stop offset="100%" stop-color="#93c5fd" />
+            </linearGradient>
+            <linearGradient id="grad-temp" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ea580c" />
+                <stop offset="100%" stop-color="#fdba74" />
+            </linearGradient>
+            <linearGradient id="grad-current" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0891b2" />
+                <stop offset="100%" stop-color="#67e8f9" />
+            </linearGradient>
+            <linearGradient id="grad-voltage" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#9333ea" />
+                <stop offset="100%" stop-color="#d8b4fe" />
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- STATE & CONFIG ---
+        const MAX_STORED_POINTS = 100;
+        let displayPoints = 20;
+        const CIRCUMFERENCE = 2 * Math.PI * 46;
+
+        // Default Configs
+        let THRESHOLDS = { vib: 2.5, noise: 85, temp: 85, current: 35 };
+        let ALERTS_CONFIG = { smsEnabled: false, phone: '', emailEnabled: false, email: '' };
+
+        const RANGES = {
+            vib: { min: 0, defaultMax: 4, normal: 0.16 },
+            noise: { min: 0, defaultMax: 100, normal: 57.5 },
+            temp: { min: 0, defaultMax: 100, normal: 65.8 },
+            current: { min: 0, defaultMax: 50, normal: 20.4 },
+            voltage: { min: 180, defaultMax: 280, normal: 235 }
+        };
+
+        // Multi-Device State
+        const DEVICES = ['YK-NODE-001', 'YK-NODE-002', 'YK-CONVEYOR-01'];
+        let activeDevice = 'YK-NODE-001';
+        let viewMode = 'detail'; // 'detail' or 'fleet'
+        let isMonitoringPaused = false;
+        const deviceData = {};
+        const deviceStatus = {}; // 'HEALTHY', 'CRITICAL'
+
+        DEVICES.forEach(d => {
+            deviceData[d] = { labels: [], vib: [], noise: [], temp: [], current: [], voltage: [] };
+            deviceStatus[d] = 'HEALTHY';
+        });
+
+        const charts = {};
+
+        // --- CORE LOGIC ---
+        function loadSettings() {
+            const saved = localStorage.getItem('yantra_config');
+            if (saved) {
+                try {
+                    const config = JSON.parse(saved);
+                    THRESHOLDS = config.THRESHOLDS || THRESHOLDS;
+                    ALERTS_CONFIG = config.ALERTS_CONFIG || ALERTS_CONFIG;
+                } catch (e) { console.error("Error parsing settings", e); }
+            }
+        }
+
+        function saveSettings() {
+            THRESHOLDS.vib = parseFloat(document.getElementById('input-thresh-vib').value) || THRESHOLDS.vib;
+            THRESHOLDS.noise = parseFloat(document.getElementById('input-thresh-noise').value) || THRESHOLDS.noise;
+            THRESHOLDS.temp = parseFloat(document.getElementById('input-thresh-temp').value) || THRESHOLDS.temp;
+            THRESHOLDS.current = parseFloat(document.getElementById('input-thresh-current').value) || THRESHOLDS.current;
+            
+            ALERTS_CONFIG.smsEnabled = document.getElementById('input-sms-enable').checked;
+            ALERTS_CONFIG.phone = document.getElementById('input-phone').value;
+            ALERTS_CONFIG.emailEnabled = document.getElementById('input-email-enable').checked;
+            ALERTS_CONFIG.email = document.getElementById('input-email').value;
+
+            localStorage.setItem('yantra_config', JSON.stringify({THRESHOLDS, ALERTS_CONFIG}));
+            
+            closeSettings();
+            addEventLog("SYSTEM", "Configuration preferences saved to local storage.", "info");
+        }
+
+        // --- WEBSOCKET SCAFFOLDING ---
+        function initWebSocket() {
+            const wsBadge = document.getElementById('wsBadge');
+            const wsIcon = document.getElementById('wsIcon');
+            const wsText = document.getElementById('wsText');
+            
+            // Step 1: Simulate connection initiation
+            wsBadge.className = "flex items-center gap-2 bg-yellow-900/20 border border-yellow-900/50 text-yellow-500 px-3 py-1.5 rounded-md text-xs font-semibold transition-all";
+            wsIcon.className = "fa-solid fa-circle-notch fa-spin";
+            wsText.innerText = "WSS: Connecting...";
+
+            // Step 2: Fallback to simulation successfully
+            setTimeout(() => {
+                wsBadge.className = "flex items-center gap-2 bg-emerald-900/20 border border-emerald-900/50 text-emerald-500 px-3 py-1.5 rounded-md text-xs font-semibold transition-all";
+                wsIcon.className = "fa-solid fa-plug-circle-bolt animate-pulse";
+                wsText.innerText = "WSS: Active";
+                addEventLog("SYSTEM", "WebSocket connection established. Receiving telemetry.", "info");
+                
+                setInterval(simulationLoop, 2000);
+            }, 1800);
+        }
+
+        // --- UI RENDERERS ---
+        function renderFleetGrid() {
+            const container = document.getElementById('fleetGridContainer');
+            container.innerHTML = DEVICES.map(dev => `
+                <div id="fleet-card-${dev}" onclick="jumpToDetail('${dev}')" class="bg-cardBg border border-cardBorder rounded-xl p-5 hover:border-brandBlue cursor-pointer transition-all shadow-sm">
+                    <div class="flex justify-between items-center mb-5 border-b border-cardBorder pb-3">
+                        <h3 class="text-white font-bold text-lg"><i class="fa-solid fa-microchip text-slate-500 mr-2"></i>${dev}</h3>
+                        <span id="fleet-status-${dev}" class="px-2.5 py-1 rounded text-[10px] font-bold bg-emerald-900/50 text-emerald-500 border border-emerald-900 tracking-wider">HEALTHY</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="bg-appBg p-3 rounded-lg border border-cardBorder text-center">
+                            <p class="text-[10px] text-textMuted uppercase font-bold tracking-wider mb-1">Vibration</p>
+                            <p id="fleet-vib-${dev}" class="text-xl font-black text-white">0.00<span class="text-xs text-slate-500 ml-1">g</span></p>
+                        </div>
+                        <div class="bg-appBg p-3 rounded-lg border border-cardBorder text-center">
+                            <p class="text-[10px] text-textMuted uppercase font-bold tracking-wider mb-1">Thermal</p>
+                            <p id="fleet-temp-${dev}" class="text-xl font-black text-white">0.0<span class="text-xs text-slate-500 ml-1">°C</span></p>
+                        </div>
+                    </div>
+                    <div class="text-center w-full bg-slate-800/50 hover:bg-slate-700/50 text-brandBlue text-xs font-bold py-2 rounded transition-colors">
+                        VIEW ANALYTICS <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateFleetCard(dev, vib, temp, status) {
+            document.getElementById(`fleet-vib-${dev}`).innerHTML = `${vib.toFixed(2)}<span class="text-xs text-slate-500 ml-1">g</span>`;
+            document.getElementById(`fleet-temp-${dev}`).innerHTML = `${temp.toFixed(1)}<span class="text-xs text-slate-500 ml-1">°C</span>`;
+            
+            const badge = document.getElementById(`fleet-status-${dev}`);
+            const card = document.getElementById(`fleet-card-${dev}`);
+            
+            if (status === 'CRITICAL') {
+                badge.className = "px-2.5 py-1 rounded text-[10px] font-bold bg-red-900/50 text-red-500 border border-red-900 animate-pulse tracking-wider";
+                badge.innerText = "CRITICAL";
+                card.classList.add('border-red-500', 'shadow-[0_0_15px_rgba(239,68,68,0.15)]');
+                card.classList.remove('border-cardBorder');
+            } else {
+                badge.className = "px-2.5 py-1 rounded text-[10px] font-bold bg-emerald-900/50 text-emerald-500 border border-emerald-900 tracking-wider";
+                badge.innerText = "HEALTHY";
+                card.classList.remove('border-red-500', 'shadow-[0_0_15px_rgba(239,68,68,0.15)]');
+                card.classList.add('border-cardBorder');
+            }
+        }
+
+        function jumpToDetail(dev) {
+            document.getElementById('deviceSelect').value = dev;
+            switchDevice(dev);
+            setViewMode('detail');
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            const btnDetail = document.getElementById('btnModeDetail');
+            const btnFleet = document.getElementById('btnModeFleet');
+            const viewDetail = document.getElementById('viewDetail');
+            const viewFleet = document.getElementById('viewFleet');
+            const deviceSelectWrap = document.getElementById('deviceSelectWrapper');
+
+            if(mode === 'detail') {
+                btnDetail.className = "px-4 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider bg-slate-600 text-white shadow-sm transition-all";
+                btnFleet.className = "px-4 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white transition-all";
+                
+                viewDetail.classList.remove('hidden');
+                viewFleet.classList.add('hidden');
+                deviceSelectWrap.classList.remove('hidden');
+                
+                switchDevice(activeDevice); // Refresh Detail UI
+            } else {
+                btnFleet.className = "px-4 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider bg-slate-600 text-white shadow-sm transition-all";
+                btnDetail.className = "px-4 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white transition-all";
+                
+                viewFleet.classList.remove('hidden');
+                viewDetail.classList.add('hidden');
+                deviceSelectWrap.classList.add('hidden');
+            }
+        }
+
+        function updateGauge(id, value, maxRange) {
+            const activeMax = Math.max(maxRange, value);
+            const pct = Math.min(value / activeMax, 1);
+            const offset = CIRCUMFERENCE - pct * CIRCUMFERENCE;
+            document.getElementById(`gauge-${id}`).style.strokeDashoffset = offset;
+            
+            let displayVal = value;
+            if (id === 'voltage') displayVal = Math.round(value);
+            else if (id === 'vib') displayVal = value.toFixed(2);
+            else displayVal = value.toFixed(1);
+            
+            document.getElementById(`val-${id}`).innerText = displayVal;
+        }
+
+        function createChart(canvasId, datasetLabel, colorHex, yMin, yMax) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+            gradient.addColorStop(0, `${colorHex}40`);
+            gradient.addColorStop(1, `${colorHex}00`);
+
+            return new Chart(ctx, {
+                type: 'line',
+                data: { labels: [], datasets: [{
+                    label: datasetLabel,
+                    data: [],
+                    borderColor: colorHex,
+                    backgroundColor: gradient,
+                    borderWidth: 2.5,
+                    pointBackgroundColor: colorHex,
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    fill: true,
+                    tension: 0.4 
+                }]},
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 0 },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { 
+                        legend: { display: false }, 
+                        tooltip: { 
+                            enabled: true,
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleColor: '#94a3b8',
+                            bodyColor: '#f8fafc',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 10,
+                            displayColors: false
+                        } 
+                    },
+                    scales: {
+                        x: { display: true, grid: { display: false }, ticks: { color: '#475569', font: { size: 9 }, maxTicksLimit: 8 } },
+                        y: { 
+                            min: yMin, max: yMax,
+                            grid: { color: '#1e293b', drawBorder: false }, 
+                            ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 5 }
+                        }
+                    }
+                }
+            });
+        }
+
+        function addEventLog(device, msg, type = 'info') {
+            const log = document.getElementById('event-log');
+            const now = new Date().toLocaleTimeString([], { hour12: true });
+            
+            let iconStr = '<i class="fa-solid fa-info-circle text-brandBlue"></i>';
+            let bgClass = 'bg-[#161d2d]';
+            let borderClass = 'border-cardBorder';
+            let badgeHtml = '';
+
+            if (type === 'warning') {
+                iconStr = '<i class="fa-solid fa-triangle-exclamation text-brandYellow"></i>';
+                bgClass = 'bg-yellow-950/20';
+                borderClass = 'border-yellow-900/50';
+                badgeHtml = '<span class="text-[10px] bg-yellow-900/50 text-yellow-500 px-2 py-0.5 rounded ml-2">WARN</span>';
+            } else if (type === 'critical') {
+                iconStr = '<i class="fa-solid fa-circle-xmark text-red-500"></i>';
+                bgClass = 'bg-red-950/20';
+                borderClass = 'border-red-900/50';
+                badgeHtml = '<span class="text-[10px] bg-red-900/50 text-red-500 px-2 py-0.5 rounded ml-2">CRITICAL</span>';
+            }
+
+            const html = `
+                <div class="flex items-center justify-between p-3 rounded-lg border ${bgClass} ${borderClass} shadow-sm">
+                    <div class="flex items-center gap-3">
+                        ${iconStr}
+                        <div>
+                            <span class="text-xs font-mono text-slate-400 mr-2">${device}</span>
+                            <span class="text-sm text-slate-200 font-medium">${msg}</span>
+                            ${badgeHtml}
+                        </div>
+                    </div>
+                    <span class="text-xs text-textMuted font-mono">${now}</span>
+                </div>
+            `;
+            
+            log.insertAdjacentHTML('afterbegin', html);
+            if (log.children.length > 100) log.lastElementChild.remove();
+        }
+
+        // --- INTERACTIVITY FUNCTIONS ---
+        function updateTimeRange(val) { displayPoints = parseInt(val); updateChartsData(); }
+
+        function filterSensors(val) {
+            const allCards = document.querySelectorAll('.sensor-card');
+            const allCharts = document.querySelectorAll('.sensor-chart');
+            const gridGauges = document.getElementById('gaugesGrid');
+            const gridCharts = document.getElementById('chartsGrid');
+
+            if (val === 'all') {
+                gridGauges.className = "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4";
+                gridCharts.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4";
+                allCards.forEach(el => el.style.display = 'flex');
+                allCharts.forEach(el => el.style.display = 'block');
+            } else {
+                gridGauges.className = "grid grid-cols-1 gap-4 max-w-sm mx-auto";
+                gridCharts.className = "grid grid-cols-1 gap-4";
+                allCards.forEach(el => el.style.display = el.getAttribute('data-sensor') === val ? 'flex' : 'none');
+                allCharts.forEach(el => el.style.display = el.getAttribute('data-sensor') === val ? 'block' : 'none');
+            }
+        }
+
+        function switchDevice(deviceId) {
+            activeDevice = deviceId;
+            document.getElementById('bannerDeviceName').innerText = activeDevice;
+            updateUIStatusBanner();
+            
+            const data = deviceData[activeDevice];
+            const lastIdx = data.labels.length - 1;
+            
+            if(lastIdx >= 0) {
+                updateGauge('vib', data.vib[lastIdx], RANGES.vib.defaultMax);
+                updateGauge('noise', data.noise[lastIdx], RANGES.noise.defaultMax);
+                updateGauge('temp', data.temp[lastIdx], RANGES.temp.defaultMax);
+                updateGauge('current', data.current[lastIdx], RANGES.current.defaultMax);
+                updateGauge('voltage', data.voltage[lastIdx], RANGES.voltage.defaultMax);
+            }
+            updateChartsData();
+        }
+
+        function acknowledgeAlert() {
+            deviceStatus[activeDevice] = 'HEALTHY';
+            updateUIStatusBanner();
+            addEventLog(activeDevice, "System alerts acknowledged and reset by operator.", "info");
+        }
+
+        function toggleMonitoring() {
+            isMonitoringPaused = !isMonitoringPaused;
+            const icon = document.getElementById('toggleMonitorIcon');
+            const text = document.getElementById('toggleMonitorText');
+
+            if (isMonitoringPaused) {
+                icon.className = "fa-solid fa-play text-brandYellow";
+                text.innerText = "RESUME";
+                text.classList.add("text-brandYellow");
+                addEventLog("SYSTEM", "Data stream paused by operator.", "warning");
+            } else {
+                icon.className = "fa-solid fa-pause";
+                text.innerText = "PAUSE";
+                text.classList.remove("text-brandYellow");
+                addEventLog("SYSTEM", "Data stream resumed.", "info");
+            }
+        }
+
+        function updateUIStatusBanner() {
+            const status = deviceStatus[activeDevice];
+            const banner = document.getElementById('statusBanner');
+            const iconBg = document.getElementById('statusIconBg');
+            const icon = document.getElementById('statusIcon');
+            const statusText = document.getElementById('overallStatus');
+            const ackBtn = document.getElementById('ackBtn');
+
+            banner.className = "rounded-xl p-5 flex flex-col md:flex-row justify-between items-center shadow-lg transition-all duration-300 gap-4";
+            ackBtn.classList.remove('hidden');
+
+            if (status === 'HEALTHY') {
+                banner.classList.add('bg-emerald-950/30', 'border', 'border-emerald-900/50');
+                iconBg.className = "w-12 h-12 bg-emerald-900/40 rounded-xl flex items-center justify-center transition-colors";
+                icon.className = "fa-solid fa-tower-broadcast text-emerald-500 animate-pulse text-xl";
+                statusText.innerText = "HEALTHY";
+                statusText.className = "text-emerald-400 text-2xl font-bold tracking-wide transition-colors";
+                ackBtn.classList.add('hidden');
+            } else if (status === 'CRITICAL') {
+                banner.classList.add('alert-active-red', 'bg-red-950/30', 'border', 'border-red-900/50');
+                iconBg.className = "w-12 h-12 bg-red-900/40 rounded-xl flex items-center justify-center";
+                icon.className = "fa-solid fa-triangle-exclamation text-red-500 animate-bounce text-xl";
+                statusText.innerText = "CRITICAL FAULT";
+                statusText.className = "text-red-500 text-2xl font-bold tracking-wide";
+            }
+        }
+
+        function openSettings() {
+            document.getElementById('input-thresh-vib').value = THRESHOLDS.vib;
+            document.getElementById('input-thresh-noise').value = THRESHOLDS.noise;
+            document.getElementById('input-thresh-temp').value = THRESHOLDS.temp;
+            document.getElementById('input-thresh-current').value = THRESHOLDS.current;
+            
+            document.getElementById('input-sms-enable').checked = ALERTS_CONFIG.smsEnabled;
+            document.getElementById('input-phone').value = ALERTS_CONFIG.phone;
+            document.getElementById('input-email-enable').checked = ALERTS_CONFIG.emailEnabled;
+            document.getElementById('input-email').value = ALERTS_CONFIG.email;
+
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
+
+        function exportCSV() {
+            const data = deviceData[activeDevice];
+            let csvContent = "data:text/csv;charset=utf-8,Device," + activeDevice + "\nTimestamp,Vibration(g),Acoustic(dB),Thermal(C),Current(A),Voltage(V)\n";
+            for(let i=0; i<data.labels.length; i++) {
+                csvContent += `${data.labels[i]},${data.vib[i].toFixed(3)},${data.noise[i].toFixed(1)},${data.temp[i].toFixed(1)},${data.current[i].toFixed(2)},${data.voltage[i].toFixed(1)}\n`;
+            }
+            const link = document.createElement("a");
+            link.href = encodeURI(csvContent);
+            link.download = `${activeDevice}_Export_${new Date().getTime()}.csv`;
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            addEventLog(activeDevice, "Data exported to CSV successfully.", "info");
+        }
+
+        function generatePDF() {
+            addEventLog("SYSTEM", "Generating Automated Shift Report...", "info");
+            const element = document.getElementById('viewDetail');
+            
+            const opt = {
+                margin:       0.2,
+                filename:     `YantraKavach_ShiftReport_${activeDevice}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#090d16' },
+                jsPDF:        { unit: 'in', format: 'a3', orientation: 'landscape' }
+            };
+
+            // Temporarily hide buttons for a clean print
+            const buttons = element.querySelectorAll('button');
+            buttons.forEach(b => b.style.display = 'none');
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                buttons.forEach(b => b.style.display = ''); // Restore buttons
+                addEventLog("SYSTEM", "PDF Report Downloaded.", "info");
+            });
+        }
+
+        // --- SIMULATION ENGINE ---
+        function init() {
+            loadSettings();
+            renderFleetGrid();
+            
+            // Set Datepicker to today
+            document.getElementById('historyDate').valueAsDate = new Date();
+
+            // Pre-fill history for all devices
+            for(let i=0; i<MAX_STORED_POINTS; i++) {
+                const d = new Date(Date.now() - (MAX_STORED_POINTS - i) * 2000);
+                const timeStr = `${d.getHours()}:${d.getMinutes().toString().padStart(2, '0')}:${d.getSeconds().toString().padStart(2, '0')}`;
+                
+                DEVICES.forEach(dev => {
+                    deviceData[dev].labels.push(timeStr);
+                    deviceData[dev].vib.push(RANGES.vib.normal + (Math.random()*0.1));
+                    deviceData[dev].noise.push(RANGES.noise.normal + (Math.random()*2));
+                    deviceData[dev].temp.push(RANGES.temp.normal + (Math.random()*1));
+                    deviceData[dev].current.push(RANGES.current.normal + (Math.random()*1));
+                    deviceData[dev].voltage.push(RANGES.voltage.normal + (Math.random()*2));
+                });
+            }
+
+            charts.vib = createChart('chart-vib', 'Vibration (g)', '#eab308', 0, RANGES.vib.defaultMax);
+            charts.noise = createChart('chart-noise', 'Noise (dB)', '#3b82f6', 0, RANGES.noise.defaultMax);
+            charts.temp = createChart('chart-temp', 'Temp (°C)', '#f97316', 0, RANGES.temp.defaultMax);
+            charts.current = createChart('chart-current', 'Current (A)', '#06b6d4', 0, RANGES.current.defaultMax);
+            charts.voltage = createChart('chart-voltage', 'Voltage (V)', '#a855f7', 180, RANGES.voltage.defaultMax);
+
+            initWebSocket(); // Starts the loop after a simulated delay
+        }
+
+        function updateChartsData() {
+            if (viewMode !== 'detail') return; // Don't burn CPU updating hidden charts
+            
+            const data = deviceData[activeDevice];
+            Object.keys(charts).forEach(key => {
+                const chart = charts[key];
+                chart.data.labels = data.labels.slice(-displayPoints);
+                chart.data.datasets[0].data = data[key].slice(-displayPoints);
+                
+                const currentMax = Math.max(...chart.data.datasets[0].data);
+                chart.options.scales.y.max = currentMax > RANGES[key].defaultMax ? currentMax * 1.2 : RANGES[key].defaultMax;
+                chart.update();
+            });
+        }
+
+        function triggerExternalWebhooks(dev) {
+            if (ALERTS_CONFIG.smsEnabled && ALERTS_CONFIG.phone) {
+                addEventLog("WEBHOOK", `Dispatching SMS to ${ALERTS_CONFIG.phone} for ${dev}.`, "info");
+            }
+            if (ALERTS_CONFIG.emailEnabled && ALERTS_CONFIG.email) {
+                addEventLog("WEBHOOK", `Dispatching Email to ${ALERTS_CONFIG.email} for ${dev}.`, "info");
+            }
+        }
+
+        // --- AUTHENTICATION LOGIC ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            const errorBox = document.getElementById('loginError');
+            const loginCard = document.getElementById('loginCard');
+
+            // Default credentials: admin / kavach2026
+            if (user === 'admin' && pass === 'kavach2026') {
+                const loginScreen = document.getElementById('loginScreen');
+                loginScreen.classList.add('opacity-0');
+                
+                sessionStorage.setItem('yk_auth', 'true');
+                
+                setTimeout(() => {
+                    loginScreen.classList.add('hidden');
+                    init(); // Initialize dashboard ONLY after successful login
+                }, 500);
+            } else {
+                errorBox.classList.remove('hidden');
+                loginCard.classList.remove('animate-shake');
+                // Trigger reflow to restart animation
+                void loginCard.offsetWidth; 
+                loginCard.classList.add('animate-shake');
+                document.getElementById('password').value = '';
+            }
+        }
+
+        function triggerTestFault() {
+            addEventLog("SYSTEM", "Test fault triggered by operator.", "warning");
+            
+            let dev = activeDevice;
+            deviceStatus[dev] = 'CRITICAL';
+            
+            const newVib = THRESHOLDS.vib + Math.random() * 1.5;
+            const newNoise = THRESHOLDS.noise + Math.random() * 10;
+            const newTemp = THRESHOLDS.temp + Math.random() * 15;
+            const newCurrent = THRESHOLDS.current + Math.random() * 12; 
+            const newVoltage = 265 + Math.random() * 25; 
+
+            addEventLog(dev, `CRITICAL: Parameters exceeded safety thresholds.`, 'critical');
+            triggerExternalWebhooks(dev);
+            
+            if(viewMode === 'detail') updateUIStatusBanner();
+            
+            const data = deviceData[dev];
+            const now = new Date();
+            const shortTimeStr = `${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            
+            data.labels.push(shortTimeStr); data.labels.shift();
+            data.vib.push(newVib); data.vib.shift();
+            data.noise.push(newNoise); data.noise.shift();
+            data.temp.push(newTemp); data.temp.shift();
+            data.current.push(newCurrent); data.current.shift();
+            data.voltage.push(newVoltage); data.voltage.shift();
+            
+            if (viewMode === 'detail') {
+                updateGauge('vib', newVib, RANGES.vib.defaultMax);
+                updateGauge('noise', newNoise, RANGES.noise.defaultMax);
+                updateGauge('temp', newTemp, RANGES.temp.defaultMax);
+                updateGauge('current', newCurrent, RANGES.current.defaultMax);
+                updateGauge('voltage', newVoltage, RANGES.voltage.defaultMax);
+                updateChartsData();
+            } else {
+                updateFleetCard(dev, newVib, newTemp, deviceStatus[dev]);
+            }
+        }
+
+        function simulationLoop() {
+            if (isMonitoringPaused) return;
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour12: true });
+            const shortTimeStr = `${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            document.getElementById('lastUpdateTime').innerText = timeStr;
+
+            DEVICES.forEach(dev => {
+                // Initialize default normal values for this tick
+                let newVib = RANGES.vib.normal + (Math.random() * 0.4 - 0.2);
+                let newNoise = RANGES.noise.normal + (Math.random() * 10 - 5);
+                let newTemp = RANGES.temp.normal + (Math.random() * 4 - 2);
+                let newCurrent = RANGES.current.normal + (Math.random() * 6 - 3);
+                let newVoltage = RANGES.voltage.normal + (Math.random() * 10 - 5);
+
+                // Increased critical probability from >0.90 to >0.90 for faster occurrences
+                const isCritical = Math.random() > 0.90;
+
+                if (isCritical) {
+                    newVib = THRESHOLDS.vib + Math.random() * 1.5;
+                    newNoise = THRESHOLDS.noise + Math.random() * 10;
+                    newTemp = THRESHOLDS.temp + Math.random() * 15;
+                    newCurrent = THRESHOLDS.current + Math.random() * 12; 
+                    newVoltage = 265 + Math.random() * 25; 
+
+                    if (deviceStatus[dev] !== 'CRITICAL') {
+                        deviceStatus[dev] = 'CRITICAL';
+                        addEventLog(dev, `CRITICAL: Parameters exceeded safety thresholds.`, 'critical');
+                        triggerExternalWebhooks(dev);
+                        if(dev === activeDevice && viewMode === 'detail') updateUIStatusBanner();
+                    }
+                }
+
+                newVib = Math.max(0, newVib); newNoise = Math.max(0, newNoise); newCurrent = Math.max(0, newCurrent);
+
+                const data = deviceData[dev];
+                data.labels.push(shortTimeStr); data.labels.shift();
+                data.vib.push(newVib); data.vib.shift();
+                data.noise.push(newNoise); data.noise.shift();
+                data.temp.push(newTemp); data.temp.shift();
+                data.current.push(newCurrent); data.current.shift();
+                data.voltage.push(newVoltage); data.voltage.shift();
+
+                // Update UI based on current view
+                if (viewMode === 'fleet') {
+                    updateFleetCard(dev, newVib, newTemp, deviceStatus[dev]);
+                } else if (dev === activeDevice && viewMode === 'detail') {
+                    updateGauge('vib', newVib, RANGES.vib.defaultMax);
+                    updateGauge('noise', newNoise, RANGES.noise.defaultMax);
+                    updateGauge('temp', newTemp, RANGES.temp.defaultMax);
+                    updateGauge('current', newCurrent, RANGES.current.defaultMax);
+                    updateGauge('voltage', newVoltage, RANGES.voltage.defaultMax);
+                }
+            });
+
+            if (viewMode === 'detail') updateChartsData();
+        }
+
+        // Check auth state on load instead of initializing immediately
+        window.onload = () => {
+            if (sessionStorage.getItem('yk_auth') === 'true') {
+                document.getElementById('loginScreen').classList.add('hidden');
+                init();
+            }
+        };
+    </script>
+</body>
+</html>
